@@ -77,15 +77,27 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Cognitive Connection" },
+      { title: "Cognism | Better judgment when it matters" },
       {
         name: "description",
         content:
-          "Cognitive Connection — a personal intelligence console of research-backed communication and influence principles.",
+          "Cognism: a pocket guide to difficult conversations, business decisions and professional life. For you and your AI, with source details and evidence labels.",
       },
       { name: "robots", content: "index, follow" },
       { property: "og:type", content: "website" },
+      { property: "og:image", content: "https://cognism.lovable.app/social-card.png" },
+      {
+        property: "og:image:alt",
+        content: "Cognism. Better judgment when it matters. Principles for you and your AI.",
+      },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: "https://cognism.lovable.app/social-card.png" },
+      {
+        name: "twitter:image:alt",
+        content: "Cognism. Better judgment when it matters. Principles for you and your AI.",
+      },
     ],
     links: [
       {

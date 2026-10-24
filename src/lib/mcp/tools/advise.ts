@@ -2,6 +2,7 @@ import { defineTool } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { toPrincipleJson } from "../data";
 import { phraseMatches, rankPrinciples, type Ranked } from "../rank";
+import { citationPolicy, policyResponse } from "../citation-policy";
 
 // The structure every grounded answer should follow, and the rules that keep it honest.
 const ANSWER_FORMAT = [
@@ -14,7 +15,7 @@ const ANSWER_FORMAT = [
 ];
 
 const RULES = [
-  "Ground the advice in the returned principles. If you add general knowledge, say that it is not from Cognism.",
+  ...citationPolicy.rules,
   "Do not invent studies, figures, quotes or references beyond those returned.",
   "Do not simply validate the user. Name the strongest counter-consideration, even when the plan is sound.",
   "If coverage is 'partial' or 'none', say plainly that Cognism does not fully cover this, and treat the uncovered part with appropriate caution.",
@@ -29,14 +30,20 @@ export default defineTool({
   inputSchema: {
     situation: z
       .string()
+      .trim()
       .min(1)
-      .describe("The user's situation and goal in plain language, e.g. 'my manager keeps blocking my proposal and I need budget by Q3'."),
+      .max(6000)
+      .describe(
+        "The user's situation and goal in plain language, e.g. 'my manager keeps blocking my proposal and I need budget by Q3'.",
+      ),
     topics: z
-      .array(z.string().min(1))
+      .array(z.string().trim().min(1).max(160))
       .min(1)
       .max(6)
       .optional()
-      .describe("Two to six short topic phrases you infer from the situation, used for matching, e.g. ['managing up', 'stakeholder resistance', 'budget request']. Strongly recommended: matching on topics is far more accurate than on the raw situation."),
+      .describe(
+        "Two to six short topic phrases you infer from the situation, used for matching, e.g. ['managing up', 'stakeholder resistance', 'budget request']. Strongly recommended: matching on topics is far more accurate than on the raw situation.",
+      ),
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: ({ situation, topics }) => {
@@ -47,12 +54,14 @@ export default defineTool({
     if (perTopic.length) {
       const joined = rankPrinciples(topics!.join(" "), 10);
       const pool = new Map<string, Ranked>();
-      for (const r of [...joined, ...perTopic.flatMap((x) => x.hits)]) if (!pool.has(r.p.id)) pool.set(r.p.id, r);
+      for (const r of [...joined, ...perTopic.flatMap((x) => x.hits)])
+        if (!pool.has(r.p.id)) pool.set(r.p.id, r);
       const best = joined[0]?.score || 1;
       const joinedScore = new Map(joined.map((r) => [r.p.id, r.score / best]));
       ranked = [...pool.values()]
         .map((r) => {
-          const addressed = topics!.filter((t) => phraseMatches(t, r.p, r.phase)).length / topics!.length;
+          const addressed =
+            topics!.filter((t) => phraseMatches(t, r.p, r.phase)).length / topics!.length;
           return { ...r, score: (joinedScore.get(r.p.id) ?? 0) + 0.6 * addressed };
         })
         .sort((x, y) => y.score - x.score)
@@ -66,23 +75,28 @@ export default defineTool({
     let coverage: "strong" | "partial" | "none";
     let uncovered_topics: string[] = [];
     if (topics?.length) {
-      uncovered_topics = perTopic
-        .filter(({ topic, hits }) => !hits.slice(0, 3).some((r) => phraseMatches(topic, r.p, r.phase)))
-        .map(({ topic }) => topic);
+      uncovered_topics = topics.filter(
+        (topic) => !ranked.some((r) => phraseMatches(topic, r.p, r.phase)),
+      );
       const share = (topics.length - uncovered_topics.length) / topics.length;
-      coverage = !top || share < 0.34 ? "none" : share >= 0.67 ? "strong" : "partial";
+      coverage = !top || share === 0 ? "none" : share >= 0.67 ? "strong" : "partial";
     } else {
       coverage = !top || top.coverage < 0.3 ? "none" : "partial";
     }
-    const principles = ranked.map(({ p, deck, phase }) => toPrincipleJson(p, deck, phase));
+    const principles =
+      coverage === "none"
+        ? []
+        : ranked.map(({ p, deck, phase }) => toPrincipleJson(p, deck, phase));
     const playbook = {
       situation,
       matched_on: topics?.length ? "topics" : "situation (pass topics for accurate matching)",
       coverage,
+      coverage_method:
+        "Lexical relevance of the returned principles, not verification of claim support or scholarly evidence.",
       uncovered_topics,
       coverage_meaning:
         coverage === "strong"
-          ? "The library has principles that directly address this situation."
+          ? "The returned principles match most supplied topic phrases lexically. Check their actual scope before applying them."
           : coverage === "partial"
             ? "The library touches this situation only in part. Say so, and be careful with the parts it does not cover."
             : "The library does not cover this situation. Say so; do not present general advice as coming from Cognism.",
@@ -90,6 +104,6 @@ export default defineTool({
       answer_format: ANSWER_FORMAT,
       rules: RULES,
     };
-    return { content: [{ type: "text", text: JSON.stringify(playbook) }], structuredContent: { playbook } };
+    return policyResponse({ playbook });
   },
 });

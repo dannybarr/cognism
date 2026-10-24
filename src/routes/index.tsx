@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Principle, Phase } from "@/data/principles";
 import { decks, totalPrinciples } from "@/data/decks";
 import { evidenceFor, evidenceLevels } from "@/data/evidence";
@@ -16,9 +16,9 @@ import iconMagnifier from "@/assets/icon-magnifier.png.asset.json";
 import iconKey from "@/assets/icon-key.png.asset.json";
 import iconTelescope from "@/assets/icon-telescope.png.asset.json";
 
-const TITLE = "Cognitive Connection";
+const TITLE = "Cognism | Better judgment when it matters";
 const DESCRIPTION =
-  "160+ research-backed principles for communication, influence and professional conduct, from 200+ researchers and authors. Use it as a field manual, or connect it to your AI so its advice rests on tested theory, not the loudest thread.";
+  "A pocket guide to difficult conversations, business decisions and professional life. Explore curated principles, or connect your AI to the same library with source details and evidence labels.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -28,7 +28,19 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: TITLE },
       { property: "og:description", content: DESCRIPTION },
       { property: "og:type", content: "website" },
+      { property: "og:image", content: "https://cognism.lovable.app/social-card.png" },
+      {
+        property: "og:image:alt",
+        content: "Cognism. Better judgment when it matters. Principles for you and your AI.",
+      },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: "https://cognism.lovable.app/social-card.png" },
+      {
+        name: "twitter:image:alt",
+        content: "Cognism. Better judgment when it matters. Principles for you and your AI.",
+      },
       { name: "twitter:title", content: TITLE },
       { name: "twitter:description", content: DESCRIPTION },
     ],
@@ -150,6 +162,7 @@ function DossierContent({ selected }: { selected: Principle }) {
         <h2 className="dossier-title serif">{selected.name}</h2>
         <div className="dossier-tagline serif">"{selected.tagline}"</div>
       </div>
+      <PrincipleShare selected={selected} />
 
       <div className="dossier-section">
         <div className="dossier-section-title mono">Source</div>
@@ -160,7 +173,9 @@ function DossierContent({ selected }: { selected: Principle }) {
         <div className="dossier-section">
           <div className="dossier-section-title mono">Evidence</div>
           <div className="dossier-text serif">
-            <span className={`evidence-stamp mono evidence-${evidence.level}`}>{EVIDENCE_LABEL[evidence.level]}</span>{" "}
+            <span className={`evidence-stamp mono evidence-${evidence.level}`}>
+              {EVIDENCE_LABEL[evidence.level]}
+            </span>{" "}
             {evidenceLevels[evidence.level]}
             {evidence.note && <span className="evidence-note"> {evidence.note}</span>}
           </div>
@@ -168,7 +183,7 @@ function DossierContent({ selected }: { selected: Principle }) {
       )}
 
       <div className="dossier-section">
-        <div className="dossier-section-title mono">The Science</div>
+        <div className="dossier-section-title mono">Why it may help</div>
         <div className="dossier-text serif">{selected.science}</div>
       </div>
 
@@ -190,6 +205,11 @@ function DossierContent({ selected }: { selected: Principle }) {
         </ul>
       </div>
 
+      {refs.length === 0 && (
+        <p className="reference-status serif">
+          No reference linked yet. The source attribution above is not a verified academic citation.
+        </p>
+      )}
       {refs.length > 0 && (
         <div className="dossier-section">
           <div className="dossier-section-title mono">References</div>
@@ -219,9 +239,9 @@ function DossierContent({ selected }: { selected: Principle }) {
   );
 }
 
-const MCP_URL = "https://cognism.lovable.app/mcp";
-
-const SETUP_TABS: { id: string; label: string; steps: string; code?: string }[] = [
+const setupTabs = (
+  mcpUrl: string,
+): { id: string; label: string; steps: string; code?: string }[] => [
   {
     id: "claude",
     label: "Claude",
@@ -232,19 +252,19 @@ const SETUP_TABS: { id: string; label: string; steps: string; code?: string }[] 
     id: "claude-code",
     label: "Claude Code",
     steps: "Run this once in your terminal:",
-    code: `claude mcp add --transport http cognism ${MCP_URL}`,
+    code: `claude mcp add --transport http cognism ${mcpUrl}`,
   },
   {
     id: "cursor",
     label: "Cursor",
     steps: "Add this to ~/.cursor/mcp.json:",
-    code: `{ "mcpServers": { "cognism": { "url": "${MCP_URL}" } } }`,
+    code: `{ "mcpServers": { "cognism": { "url": "${mcpUrl}" } } }`,
   },
   {
     id: "vscode",
     label: "VS Code",
     steps: "Add this to .vscode/mcp.json in your project:",
-    code: `{ "servers": { "cognism": { "type": "http", "url": "${MCP_URL}" } } }`,
+    code: `{ "servers": { "cognism": { "type": "http", "url": "${mcpUrl}" } } }`,
   },
   {
     id: "other",
@@ -256,38 +276,212 @@ const SETUP_TABS: { id: string; label: string; steps: string; code?: string }[] 
 
 function CopyButton({ text, label = "COPY" }: { text: string; label?: string }) {
   const [copied, setCopied] = useState(false);
+  const [failed, setFailed] = useState(false);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text);
+      setFailed(false);
       setCopied(true);
       setTimeout(() => setCopied(false), 1600);
     } catch {
       setCopied(false);
+      setFailed(true);
     }
   };
   return (
     <button type="button" className="connect-copy mono" onClick={copy} aria-live="polite">
-      {copied ? "COPIED" : label}
+      {copied ? "COPIED" : failed ? "COPY FAILED: TRY AGAIN" : label}
     </button>
   );
 }
 
+function principleUrl(code: string) {
+  const url = new URL(window.location.href);
+  url.search = "";
+  url.searchParams.set("principle", code);
+  url.hash = "";
+  return url.toString();
+}
+
+function PrincipleShare({ selected }: { selected: Principle }) {
+  const [url, setUrl] = useState("");
+  useEffect(() => setUrl(principleUrl(selected.code)), [selected.code]);
+  if (!url) return null;
+  return (
+    <div className="principle-share mono">
+      <CopyButton text={url} label="COPY LINK" />
+      <a
+        href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(`${selected.name}: ${selected.tagline}`)}&url=${encodeURIComponent(url)}`}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Share on X
+      </a>
+    </div>
+  );
+}
+
+function SourceStandard({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (open) dialog.current?.showModal();
+    else dialog.current?.close();
+  }, [open]);
+  return (
+    <dialog
+      className="source-dialog"
+      ref={dialog}
+      onCancel={onClose}
+      aria-labelledby="source-title"
+    >
+      <div className="connect-bar">
+        <span className="mono">SOURCE STANDARD</span>
+        <button type="button" className="dossier-sheet-close mono" onClick={onClose}>
+          CLOSE
+        </button>
+      </div>
+      <div className="connect-body">
+        <h2 id="source-title" className="dossier-title serif">
+          Useful principles. Visible limits.
+        </h2>
+        <p className="dossier-text serif">
+          Cognism combines research, practitioner frameworks and classical ideas. Inclusion is not
+          proof that a principle works in every situation. Evidence labels describe the kind of
+          support, not a guarantee of quality or fit.
+        </p>
+        {Object.entries(evidenceLevels).map(([level, description]) => (
+          <div key={level} className="dossier-section">
+            <h3 className="dossier-section-title mono">{EVIDENCE_LABEL[level]}</h3>
+            <p className="dossier-text serif">{description}</p>
+          </div>
+        ))}
+        <div className="dossier-section">
+          <h3 className="dossier-section-title mono">Library first</h3>
+          <p className="dossier-text serif">
+            Connected agents receive a policy to use relevant library principles first, cite their
+            code and name, disclose evidence strength, and include cautions. An attributed source
+            without a linked reference is not an independently verified academic citation.
+          </p>
+        </div>
+        <div className="dossier-section">
+          <h3 className="dossier-section-title mono">When the library falls short</h3>
+          <p className="dossier-text serif">
+            For uncovered parts of a question, the policy permits only approved scholarly catalogue
+            records returned by the MCP server. Agents must keep this fallback evidence separate
+            from library principles, cite the supplied source and explain its limits. An
+            academic-looking link found elsewhere does not qualify. If no approved record covers the
+            gap, the agent should withhold that claim or request a source review.
+          </p>
+        </div>
+        <div className="dossier-section">
+          <h3 className="dossier-section-title mono">What a connection can do</h3>
+          <p className="dossier-text serif">
+            The MCP server provides principles and citation instructions. It cannot control every
+            answer from another AI app, verify everything that app finds, or guarantee that the app
+            follows the policy. Check important claims before acting.
+          </p>
+        </div>
+      </div>
+    </dialog>
+  );
+}
+
+function MobileDossier({
+  selected,
+  open,
+  onClose,
+}: {
+  selected: Principle;
+  open: boolean;
+  onClose: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    if (!open) {
+      element.close();
+      return;
+    }
+    const previous = document.activeElement as HTMLElement | null;
+    element.showModal();
+    return () => {
+      element.close();
+      if (previous?.isConnected) previous.focus();
+    };
+  }, [open]);
+  return (
+    <dialog
+      ref={dialog}
+      className={`dossier-sheet ${open ? "open" : ""}`}
+      aria-label={`Dossier: ${selected.name}`}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div className="dossier-sheet-bar">
+        <span className="mono dossier-sheet-label">DOSSIER</span>
+        <button type="button" className="dossier-sheet-close mono" onClick={onClose} autoFocus>
+          CLOSE ✕
+        </button>
+      </div>
+      <div className="dossier-sheet-body">
+        <DossierContent selected={selected} />
+      </div>
+    </dialog>
+  );
+}
+
 function ConnectPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const [tab, setTab] = useState(SETUP_TABS[0]!.id);
-  const active = SETUP_TABS.find((t) => t.id === tab)!;
+  const panel = useRef<HTMLDivElement>(null);
+  const [mcpUrl, setMcpUrl] = useState("/mcp");
+  const [tab, setTab] = useState("claude");
+  const tabs = setupTabs(mcpUrl);
+  const active = tabs.find((t) => t.id === tab)!;
+  useEffect(() => setMcpUrl(new URL("/mcp", window.location.origin).toString()), []);
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const previous = document.activeElement as HTMLElement | null;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key !== "Tab") return;
+      const focusable = panel.current?.querySelectorAll<HTMLElement>(
+        'button, a[href], input, [tabindex="0"]',
+      );
+      const first = focusable?.[0];
+      const last = focusable?.[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last?.focus();
+      }
+      if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first?.focus();
+      }
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      previous?.focus();
+    };
   }, [open, onClose]);
 
   if (!open) return null;
   return (
     <>
       <div className="connect-backdrop" onClick={onClose} aria-hidden="true" />
-      <div className="connect-panel" role="dialog" aria-modal="true" aria-labelledby="connect-title">
+      <div
+        ref={panel}
+        className="connect-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="connect-title"
+      >
         <div className="connect-bar">
           <span className="mono connect-label">MCP SERVER</span>
           <button type="button" className="dossier-sheet-close mono" onClick={onClose} autoFocus>
@@ -299,16 +493,15 @@ function ConnectPanel({ open, onClose }: { open: boolean; onClose: () => void })
             Connect your AI
           </h2>
           <p className="dossier-tagline serif">
-            AI answers lean on forum threads and social posts, and on advice questions they tend to tell
-            you what you want to hear. Connect Cognism and your AI grounds its advice in {totalPrinciples}{" "}
-            principles from 200+ researchers and authors.
+            Give your AI a curated starting point for difficult conversations and decisions:{" "}
+            {totalPrinciples} principles, source details, evidence labels and practical cautions.
           </p>
 
           <div className="dossier-section connect-section">
             <div className="dossier-section-title mono">Server address</div>
             <div className="connect-url">
-              <code className="mono">{MCP_URL}</code>
-              <CopyButton text={MCP_URL} />
+              <code className="mono">{mcpUrl}</code>
+              <CopyButton text={mcpUrl} />
             </div>
             <div className="connect-note mono">Free · read-only · no account or API key</div>
           </div>
@@ -316,7 +509,7 @@ function ConnectPanel({ open, onClose }: { open: boolean; onClose: () => void })
           <div className="dossier-section">
             <div className="dossier-section-title mono">Set it up</div>
             <div className="connect-tabs mono" role="tablist" aria-label="AI app">
-              {SETUP_TABS.map((t) => (
+              {tabs.map((t) => (
                 <button
                   key={t.id}
                   type="button"
@@ -343,15 +536,28 @@ function ConnectPanel({ open, onClose }: { open: boolean; onClose: () => void })
           <div className="dossier-section">
             <div className="dossier-section-title mono">What changes</div>
             <ul className="dossier-list serif">
-              <li>Your AI searches the library when you ask about a negotiation, a hard conversation, a pitch or a career move.</li>
-              <li>Its answers name the principle, the research behind it and how strong that evidence is.</li>
-              <li>It tells you where the advice can backfire and where your framing may be wrong, instead of simply agreeing.</li>
+              <li>
+                The server offers principles for negotiations, difficult conversations, pitches and
+                career moves.
+              </li>
+              <li>
+                It instructs your AI to name each principle, describe the evidence and include
+                relevant cautions.
+              </li>
+              <li>
+                For uncovered questions, it limits fallback citations to an approved scholarly
+                catalogue, or asks your AI to disclose the gap.
+              </li>
             </ul>
+            <p className="connect-note serif">
+              Your AI app decides when to call tools and how to use their results. Connecting a
+              server does not guarantee compliance with its instructions.
+            </p>
           </div>
 
           <p className="connect-disclaimer serif">
-            Cognism covers communication, influence and professional conduct. It is not a substitute for
-            medical, legal, financial or mental-health advice.
+            Cognism covers communication, influence and professional conduct. It is not a substitute
+            for medical, legal, financial or mental-health advice.
           </p>
         </div>
       </div>
@@ -366,28 +572,73 @@ function Schematic() {
   const isSmall = useMediaQuery("(max-width: 899px)");
   const [sheetOpen, setSheetOpen] = useState(false);
   const [connectOpen, setConnectOpen] = useState(false);
+  const [sourceOpen, setSourceOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const [today, setToday] = useState("");
 
   useEffect(() => {
     setToday(new Date().toISOString().split("T")[0]!);
+    const restoreSelection = () => {
+      const code = new URLSearchParams(window.location.search).get("principle");
+      const index = decks.findIndex((d) =>
+        d.phases.some((phase) => phase.principles.some((p) => p.code === code)),
+      );
+      if (index < 0) {
+        setDeckIndex(0);
+        setSelected(decks[0]!.phases[0]!.principles[3]!);
+        setSheetOpen(false);
+        return;
+      }
+      const principle = decks[index]!.phases.flatMap((phase) => phase.principles).find(
+        (p) => p.code === code,
+      )!;
+      setDeckIndex(index);
+      setSelected(principle);
+      setQuery("");
+      setSheetOpen(window.matchMedia("(max-width: 899px)").matches);
+    };
+    restoreSelection();
+    window.addEventListener("popstate", restoreSelection);
+    return () => window.removeEventListener("popstate", restoreSelection);
   }, []);
 
+  const writeSelection = (p: Principle) => {
+    window.history.pushState(null, "", principleUrl(p.code));
+  };
   const switchDeck = (i: number) => {
     if (i === deckIndex) return;
     setDeckIndex(i);
     setSelected(decks[i]!.phases[0]!.principles[0]!);
+    setQuery("");
+    writeSelection(decks[i]!.phases[0]!.principles[0]!);
   };
 
   const handleSelect = (p: Principle) => {
+    const index = decks.findIndex((d) =>
+      d.phases.some((phase) => phase.principles.some((entry) => entry.id === p.id)),
+    );
+    if (index >= 0) setDeckIndex(index);
     setSelected(p);
+    writeSelection(p);
     if (isSmall) setSheetOpen(true);
   };
 
   useEffect(() => {
-    if (!isSmall) setSheetOpen(false);
+    if (!window.matchMedia("(max-width: 899px)").matches) setSheetOpen(false);
   }, [isSmall]);
 
   const phases = deck.phases;
+  const search = query.trim().toLowerCase();
+  const results = search
+    ? decks
+        .flatMap((d) => d.phases.flatMap((phase) => phase.principles))
+        .filter((p) =>
+          [p.name, p.code, p.tagline, p.source, ...p.deployment]
+            .join(" ")
+            .toLowerCase()
+            .includes(search),
+        )
+    : [];
 
   return (
     <div className="blueprint-light">
@@ -398,7 +649,7 @@ function Schematic() {
       </div>
       <header className="blueprint-header">
         <div className="blueprint-heading">
-          <h1 className="blueprint-title serif">Cognitive </h1>
+          <h1 className="blueprint-title serif">Cognism</h1>
           <div className="blueprint-subtitle mono">
             FIG {deckIndex + 1}. COMMUNICATION TERMINAL / {deck.name.toUpperCase()} —{" "}
             {totalPrinciples} PRINCIPLES ON FILE
@@ -433,17 +684,67 @@ function Schematic() {
           <div>DATE: {today}</div>
         </div>
       </header>
+      <section className="launch-intro" aria-label="About Cognism">
+        <div>
+          <h2 className="serif">Better judgment when it matters.</h2>
+          <p className="serif">
+            A pocket guide to difficult conversations, business decisions and professional life. Use
+            the principles yourself, or connect your AI to the same library.
+          </p>
+          <div className="launch-actions mono">
+            <button
+              type="button"
+              onClick={() => document.getElementById("principle-search")?.focus()}
+            >
+              Explore principles
+            </button>
+            <button type="button" onClick={() => setConnectOpen(true)} aria-haspopup="dialog">
+              Connect your AI
+            </button>
+          </div>
+        </div>
+        <button type="button" className="source-trigger mono" onClick={() => setSourceOpen(true)}>
+          Our source standard
+        </button>
+      </section>
+      <div className="library-search">
+        <label className="mono" htmlFor="principle-search">
+          FIND A PRINCIPLE
+        </label>
+        <input
+          id="principle-search"
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Try negotiation, feedback or a principle code"
+        />
+        {search && (
+          <span className="mono" role="status">
+            {results.length} results
+          </span>
+        )}
+      </div>
       <div className="blueprint-grid">
         {/* Left: all principles as an evenly-balanced matrix of phase cells */}
-        <div className={`principles-field phases-${phases.length}`}>
-          {phases.map((phase) => (
-            <PhaseGroup
-              key={phase.code}
-              phase={phase}
-              activeId={selected.id}
-              onSelect={handleSelect}
-            />
-          ))}
+        <div className={search ? "search-results" : `principles-field phases-${phases.length}`}>
+          {search ? (
+            results.length ? (
+              <PrincipleList principles={results} activeId={selected.id} onSelect={handleSelect} />
+            ) : (
+              <p className="serif empty-search">
+                No principles found. Try a broader term, such as conflict, leadership or decisions.
+              </p>
+            )
+          ) : (
+            phases.map((phase) => (
+              <PhaseGroup
+                key={phase.code}
+                phase={phase}
+                activeId={selected.id}
+                onSelect={handleSelect}
+              />
+            ))
+          )}
         </div>
 
         {/* Right: Dossier (side panel on wide screens) */}
@@ -458,42 +759,15 @@ function Schematic() {
       {/* Small screens: dossier as bottom sheet */}
       {isSmall && (
         <>
-          {!sheetOpen && (
-            <button type="button" className="dossier-fab mono" onClick={() => setSheetOpen(true)}>
-              <span className="dossier-fab-code">{selected.code}</span>
-              <span>VIEW DOSSIER</span>
-            </button>
-          )}
-          {sheetOpen && (
-            <div
-              className="dossier-sheet-backdrop"
-              onClick={() => setSheetOpen(false)}
-              aria-hidden="true"
-            />
-          )}
-          <div
-            className={`dossier-sheet ${sheetOpen ? "open" : ""}`}
-            role="dialog"
-            aria-modal="true"
-            aria-label={`Dossier: ${selected.name}`}
-          >
-            <div className="dossier-sheet-bar">
-              <span className="mono dossier-sheet-label">DOSSIER</span>
-              <button
-                type="button"
-                className="dossier-sheet-close mono"
-                onClick={() => setSheetOpen(false)}
-              >
-                CLOSE ✕
-              </button>
-            </div>
-            <div className="dossier-sheet-body">
-              <DossierContent selected={selected} />
-            </div>
-          </div>
+          <button type="button" className="dossier-fab mono" onClick={() => setSheetOpen(true)}>
+            <span className="dossier-fab-code">{selected.code}</span>
+            <span>VIEW DOSSIER</span>
+          </button>
+          <MobileDossier selected={selected} open={sheetOpen} onClose={() => setSheetOpen(false)} />
         </>
       )}
       <ConnectPanel open={connectOpen} onClose={() => setConnectOpen(false)} />
+      <SourceStandard open={sourceOpen} onClose={() => setSourceOpen(false)} />
     </div>
   );
 }

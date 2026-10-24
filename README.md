@@ -1,62 +1,44 @@
 # Cognism
 
-**An evidence-graded library of 210 principles for communication, influence, careers, decisions, strategy and professional conduct, from 200+ researchers and authors. Use it as a field manual, or connect it to your AI so its advice rests on tested theory, not the loudest thread.**
+**A pocket field guide for the moments that matter. A source standard for the AI helping you prepare.**
 
-[Live app](https://cognism.lovable.app) · [MCP endpoint](https://cognism.lovable.app/mcp) · [Connect in one line](#connect)
+Use Cognism before a difficult conversation, negotiation, meeting or career decision. Read the principles yourself, or connect the library to your AI through MCP for practical guidance with named sources, evidence labels and clear limits.
 
----
+[Open the guide](https://cognism.lovable.app) · [MCP endpoint](https://cognism.lovable.app/mcp) · [Source standard](docs/source-standard.md)
 
-## Why this exists
+## One library, two ways to use it
 
-AI has become where people go for career, communication and relationship advice. "Practical guidance" is the largest category of ChatGPT use, at 28 percent of messages ([NBER, 2025](https://www.nber.org/papers/w34255)). But the answers lean on what the web rewards: Reddit, YouTube and LinkedIn are the three most-cited domains in AI answers ([Peec AI analysis of 30M citations](https://searchengineland.com/ai-search-engines-cite-reddit-youtube-and-linkedin-most-study-473138)). And on advice questions, models tend to tell people what they want to hear: in a Stanford study they validated the user 72 percent of the time, against 22 percent for human respondents ([Cheng et al.](https://arxiv.org/pdf/2505.13995)).
+The website puts 210 principles across communication, negotiation, leadership, personal conduct, careers, decisions and strategy in a searchable field guide. Each principle has a stable code, an attributed source, practical steps, examples and an evidence label. Cautions explain where a principle can mislead or backfire.
 
-Cognism gives your AI a better foundation. Each principle carries its source, an evidence level, references where checked, step-by-step deployment, examples and the cautions that say where it backfires. Connected agents are instructed to cite the principle, state how strong the evidence is, and name at least one way the user's framing may be wrong, rather than simply agreeing.
+The MCP server exposes that same library to compatible agents. It returns relevant principles, coverage gaps and a citation policy. Additional academic sources are restricted to a small reviewed catalogue with defined topic boundaries.
 
-| Typical AI advice | With Cognism |
-| --- | --- |
-| Synthesised from forums, posts and listicles | Grounded in a named principle and its source |
-| Evidence strength unknown | Every principle graded, from meta-analysis to practitioner framework |
-| Tends to validate the user | Required to raise cautions and counter-points |
-| Nothing to check | Citable codes and, increasingly, reference links |
+Cognism includes research findings, practitioner frameworks and classical ideas. These are labelled separately. The library is not uniformly peer-reviewed, and an attached reference does not automatically establish academic verification.
 
-Cognism covers communication, influence and professional conduct. It is not a substitute for medical, legal, financial or mental-health advice.
+## Try a real situation
 
-## What an agent sees
+> My manager wants another project delivered this month, but the team is already stretched. Help me prepare a conversation about priorities without sounding defensive. Use Cognism, cite the principles and challenge my assumptions.
 
-A user asks: *"The supplier quoted £8,000. How do I get them down without souring the relationship?"*
+A connected agent can call `advise`, inspect the returned principles, explain their limits and help draft an opening line. If the library does not cover an important part of the question, it should say so and check the reviewed fallback catalogue. Unsupported topics should produce an explicit gap rather than an invented reference.
 
-The agent calls `advise` with the situation and a few topics (`"price negotiation"`, `"supplier"`). Among the principles returned is `N-06`, with its full dossier:
-
-```json
-{
-  "code": "N-06",
-  "name": "Ackerman Bargaining",
-  "phase": "Negotiation",
-  "source": "Chris Voss / Mike Ackerman — FBI-refined offer system",
-  "tagline": "65% → 85% → 95% → 100% of your target, with shrinking concessions and a non-monetary close.",
-  "deployment": [
-    "Set your real target price first. Open at 65% of it (if buying; invert if selling).",
-    "Plan three raises in advance: to 85%, 95%, then 100% of target — each concession smaller than the last.",
-    "..."
-  ]
-}
-```
-
-Its answer now follows a specific, tested method rather than general tips.
+This is a preparation tool. It does not guarantee an outcome or replace professional judgment.
 
 ## Connect
 
-The server is public, read-only and needs no API key. It uses the Streamable HTTP transport.
+The remote server uses Streamable HTTP at:
 
-**Claude Code**
+```text
+https://cognism.lovable.app/mcp
+```
+
+It exposes read-only tools and requires no Cognism API key. A compatible client's account, plan and workspace settings may affect custom MCP access.
+
+For Claude Code:
 
 ```bash
 claude mcp add --transport http cognism https://cognism.lovable.app/mcp
 ```
 
-**Claude (web and desktop):** Settings → Connectors → Add custom connector, then paste `https://cognism.lovable.app/mcp`.
-
-**Cursor** (`~/.cursor/mcp.json`)
+For Cursor, add a server to your MCP configuration:
 
 ```json
 {
@@ -66,7 +48,7 @@ claude mcp add --transport http cognism https://cognism.lovable.app/mcp
 }
 ```
 
-**VS Code** (`.vscode/mcp.json`)
+For VS Code:
 
 ```json
 {
@@ -76,101 +58,65 @@ claude mcp add --transport http cognism https://cognism.lovable.app/mcp
 }
 ```
 
-## Tools
+ChatGPT supports creating a personal plugin from a remote MCP server. Use the endpoint above with no authentication, then test it in a new conversation. This repository does not currently provide a published plugin listing. See the [official OpenAI quickstart](https://developers.openai.com/plugins/quickstart) for the current setup flow.
 
-| Tool | Input | Returns |
-| --- | --- | --- |
-| `advise` | `situation`, plus `topics`: two to six short phrases the agent infers | The best one to three principles in full, a coverage rating (strong, partial, none), the topics the library doesn't cover, and the answer format and rules to follow |
-| `search_principles` | `query`: a keyword or plain description | Up to 10 principles ranked by relevance, each with its evidence level |
-| `get_principle` | `idOrCode`: e.g. `N-06` or `ackerman` | The full dossier: source, evidence level, references, science, deployment steps, examples, caution |
-| `list_principles` | `deck` (optional): one of the five sheets | The full index of sheets, phases, codes and names |
+## Agent tools
 
-All four tools are read-only and idempotent. The server ships instructions that tell agents when to use the library, how to structure an answer, and to say plainly when a question falls outside it.
+| Tool | Purpose |
+| --- | --- |
+| `advise` | Match a situation and optional topic phrases to principles, disclose coverage and return an answer format. |
+| `search_principles` | Find relevant principles by keyword or description. |
+| `get_principle` | Retrieve a full principle by code or ID. |
+| `list_principles` | Browse the library, optionally filtered by sheet. |
+| `get_scholarly_fallback` | Check library coverage first, then return an approved scholarly fallback for a supported topic or abstain. |
+| `validate_citations` | Check principle/source IDs, approved scholarly claim IDs and supported topic scope. |
 
-## Evidence levels
+All tools include the shared citation policy. Validation checks known identifiers and scope, not the truth of the agent's finished prose. Cognism cannot force a connected agent to follow instructions or stop it using other sources. See the [source standard](docs/source-standard.md) for the enforcement boundary.
 
-Every principle is graded so agents and readers can weigh it:
+## Evidence labels
 
-| Level | Meaning | Principles |
-| --- | --- | --- |
-| Meta-analysis | A synthesis of many studies supports the core claim | 22 |
-| Experimental | Controlled experiments support it | 71 |
-| Observational | Field, longitudinal, diary or survey research supports it | 35 |
-| Practitioner | An expert framework from practice: plausible and widely used, not formally tested | 80 |
-| Classical | Classical philosophy or rhetoric | 2 |
+| Label | How to read it |
+| --- | --- |
+| Meta-analysis | Evidence synthesised across studies; check the population, methods and limits. |
+| Experimental | Controlled experimental evidence; the situation may differ from the study. |
+| Observational | Associations observed in field, survey or longitudinal research; do not assume causation. |
+| Practitioner | A framework from practice, not established here as a formally tested effect. |
+| Classical | Philosophy or rhetoric, not empirical validation. |
 
-Where it matters, a grade carries a note: a small effect, a failed replication, or a narrow scope. References with links are being added in batches; principles without them are not yet referenced, not unsourced.
+The grade concerns the principle's supporting evidence. It is not a guarantee that every application or sentence is supported. Cognism is not a substitute for medical, legal, financial or mental-health advice.
 
-## The library
+## Development
 
-210 principles across five sheets and 30 phases. Every principle carries a short code for fast reference. Codes are stable: new principles take the next free number, so a citation keeps pointing at the same principle.
+The app uses TanStack Start, React, Vite, Tailwind CSS and Radix UI. The MCP integration uses `@lovable.dev/mcp-js` with Zod input validation. Both interfaces read typed data in `src/data/`.
 
-| Sheet | Focus | Phases | Principles |
-| --- | --- | --- | --- |
-| **Operations** | Running a live conversation or deal | Discovery, Rapport, Solutioning, Negotiation, Psychology | 57 |
-| **Mastery** | Harder interpersonal situations | Conflict & Repair, Presence & Nonverbal, Storytelling, Presenting, Speaking & Writing, Feedback & Leadership, Defense & Counter-Influence | 50 |
-| **Command** | Status, influence and decisions in the room | Power & Status, Influence Without Authority, Frame Control & Pitching, Conversation Science, Reading & Social Intelligence, Commanding the Room | 32 |
-| **Principles** | Personal conduct, careers and decisions | Presence & Approach, Integrity & Word, Grace Under Fire, Generosity & Regard, Self-Mastery & Standards, Careers & Transitions, Deciding Well | 51 |
-| **Strategy** | Competing, growing and running the organization | Competitive Strategy, Innovation & Growth, Execution & Operations, Leading the Organization, Advantage & Capital | 20 |
+Lovable is the current hosting target. Its asset manifests and build integration remain in place. Do not treat this checkout as a portable static HTML site.
 
-Each entry follows the same structure:
-
-- **Source**: the book, researcher or practitioner it comes from
-- **Evidence**: its level, with a note on limits where relevant
-- **References**: links to the primary sources, where checked
-- **Tagline**: the principle in one line
-- **Science**: why it works
-- **Deployment**: how to use it, step by step
-- **Examples**: what it sounds like in practice
-- **Caution**: where it backfires, when relevant
-
-## Architecture
-
-```
-src/
-├── data/            The library: one typed file per sheet, plus evidence and references
-├── lib/mcp/         MCP server definition and the four tools
-│   ├── index.ts     Server metadata and agent instructions
-│   ├── data.ts      Shared lookup over all sheets
-│   ├── rank.ts      Relevance ranking and topic matching
-│   └── tools/       advise, search, get and list
-├── routes/
-│   ├── index.tsx    The web app (human-facing field manual)
-│   └── mcp.ts       MCP endpoint at /mcp
-└── server.ts
-```
-
-- **Framework:** TanStack Start (React, server routes) on Vite
-- **MCP:** `@lovable.dev/mcp-js`, with inputs validated by Zod
-- **Styling:** Tailwind CSS and Radix UI primitives
-- **Hosting:** Lovable
-
-The web app and the MCP server read the same typed data, so the library has one source of truth for humans and agents.
-
-## Run locally
-
-Requires Node.js 20.19 or later.
+Requires Node.js 20.19 or later within the 20.x line, or Node.js 22.12 or later. The repository includes a Bun lockfile; use a compatible Bun installation to preserve the locked dependency graph:
 
 ```bash
-npm install
-npm run dev
+bun install --frozen-lockfile
+bun run dev
 ```
 
-The app runs on the local Vite port and the MCP endpoint is served at `/mcp` on the same host. To test the tools interactively, point the MCP Inspector at it:
+The guide is served at `/` and the MCP endpoint at `/mcp` on the same local host.
 
 ```bash
-npx @modelcontextprotocol/inspector
+bun run build
+bun run lint
+bun run typecheck
+bun run test
 ```
 
-## Roadmap
+Run the checks available in the current `package.json`, then test the built website and MCP transport. A successful build alone does not prove the agent workflow works.
 
-- Reference links for every principle, added in checked batches
-- Usage analytics on which principles agents reach for most
+## Release and distribution
+
+Keep the website as the public guide and shareable destination. MCP provides access for compatible agents. A plugin can package the same hosted tools and a preparation workflow for discovery and installation; it does not require a separate principle library.
+
+The repository is connected to Lovable. Preserve published Git history and check the intended branch before pushing. Live publishing remains an explicit release step. [Launch notes](docs/launch.md) contain an X draft, release checks and the plugin recommendation.
 
 ## Licence
 
-The source code is released under the [MIT Licence](LICENSE). The principle library in `src/data/` is not covered by that licence and remains all rights reserved. See [CONTENT_LICENSE.md](CONTENT_LICENSE.md).
-
----
+Source code is covered by the [MIT Licence](LICENSE). The principle library in `src/data/` remains all rights reserved under the [content licence](CONTENT_LICENSE.md).
 
 Built by [Danny Barr](https://dbarr.xyz).

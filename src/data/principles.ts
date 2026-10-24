@@ -58,7 +58,7 @@ export const phases: Phase[] = [
         tagline:
           "Listen to understand, not to reply. The listener controls the conversation.",
         science:
-          "Rogers demonstrated that people move toward openness and change when they feel genuinely heard without judgment. Neuroscience backs this: feeling understood activates reward circuitry (ventral striatum), while feeling unheard triggers threat responses. Most people listen at 25% efficiency because they are rehearsing their reply.",
+          "Rogers demonstrated that people move toward openness and change when they feel genuinely heard without judgment. Neuroscience backs this: feeling understood activates reward circuitry (ventral striatum), while feeling unheard triggers threat responses.",
         deployment: [
           "Give the speaker 100% of your attention — no devices, no formulating responses while they talk.",
           "Reflect content AND feeling: paraphrase what they said, then name what they seem to feel about it.",
@@ -97,20 +97,22 @@ export const phases: Phase[] = [
         id: "effective-silence",
         code: "D-04",
         name: "Strategic Silence",
-        source: "Voss; supported by conversational-pressure research",
-        tagline: "After a key question or offer — stop talking. Silence does the work.",
+        source: "Chris Voss — Never Split the Difference (practitioner guidance)",
+        tagline: "After a key question or offer, pause and give the other person room to respond.",
         science:
-          "Humans are wired to fill conversational voids; silence creates social pressure that pulls out information the speaker never planned to share. In negotiation studies, the party who tolerates silence longer extracts more concessions and more disclosure. At least 3–5 seconds of silence feels eternal to the other side — and that's the point.",
+          "Voss recommends a deliberate pause after a question, label or offer as a negotiation practice. The practical rationale is to avoid interrupting reflection or answering your own question, while giving the other person room to respond. This entry presents practitioner guidance, not a verified finding that a longer silence causes more concessions or disclosure. Its usefulness depends on the relationship, culture and situation.",
         deployment: [
           "After asking an important question, count silently to at least four before speaking again.",
           "After labeling an emotion ('It seems like there's more to this...'), go silent and let it land.",
-          "When you receive an offer or answer that feels incomplete, say nothing. They will usually improve it or elaborate.",
+          "When an offer or answer feels incomplete, pause before asking a respectful follow-up. Do not assume the pause will produce a concession or disclosure.",
           "Pair with a slow nod or a soft 'hmm' to signal you're listening, not stonewalling.",
         ],
         examples: [
-          "Them: 'That's the best we can do.' You: [silence, 5 seconds]. Them: '...although we might have some flexibility on terms.'",
+          "Them: 'That's the best we can do.' You: [brief pause]. If they do not elaborate: 'What constraints are shaping that offer?'",
           "\"It sounds like something else is going on here.\" [silence]",
         ],
+        caution:
+          "Use silence to allow thought, not to pressure someone into sharing information. If the pause feels uncomfortable or is misread, explain that you are giving them time and invite them to respond when ready.",
       },
       {
         id: "motivational-interviewing",

@@ -1,13 +1,21 @@
 import { defineTool } from "@lovable.dev/mcp-js";
 import { z } from "zod";
-import { decks } from "@/data/decks";
+import { decks } from "../../../data/decks";
+import { policyResponse } from "../citation-policy";
 
 export default defineTool({
   name: "list_principles",
   title: "List principles",
-  description: "Browse the full index: five sheets (Operations, Mastery, Command, Principles, Strategy), each split into phases, with every principle code and name. Optionally filter to one sheet.",
+  description:
+    "Browse the full index: five sheets (Operations, Mastery, Command, Principles, Strategy), each split into phases, with every principle code and name. Optionally filter to one sheet.",
   inputSchema: {
-    deck: z.string().optional().describe("Sheet name, e.g. Operations, Mastery, Command, Principles, Strategy."),
+    deck: z
+      .string()
+      .trim()
+      .min(1)
+      .max(100)
+      .optional()
+      .describe("Sheet name, e.g. Operations, Mastery, Command, Principles, Strategy."),
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: ({ deck }) => {
@@ -19,6 +27,6 @@ export default defineTool({
         principles: ph.principles.map((p) => ({ id: p.id, code: p.code, name: p.name })),
       })),
     }));
-    return { content: [{ type: "text", text: JSON.stringify(out) }], structuredContent: { decks: out } };
+    return policyResponse({ decks: out });
   },
 });

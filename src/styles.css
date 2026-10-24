@@ -182,6 +182,38 @@
   z-index: 1;
 }
 
+/* The introduction keeps the field-manual character while explaining its purpose. */
+.launch-intro, .library-search { position: relative; z-index: 1; flex-shrink: 0; }
+.launch-intro { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 16px; }
+.launch-intro h2 { font-size: clamp(1.5rem, 2vw, 2.2rem); line-height: 1.1; font-weight: 600; margin-bottom: 5px; }
+.launch-intro p { max-width: 760px; font-size: 1.13rem; line-height: 1.3; }
+.launch-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.launch-actions button { border: 1px solid var(--ink-color); background: var(--ink-color); color: var(--bg-color); padding: 9px 12px; font-size: .7rem; cursor: pointer; transition: background .15s, color .15s; }
+.launch-actions button + button { background: transparent; color: var(--ink-color); }
+.launch-actions button:hover { background: var(--accent-color); color: var(--bg-color); }
+.source-trigger { color: var(--ink-light); border-bottom: 1px solid currentColor; font-size: .7rem; white-space: nowrap; cursor: pointer; padding: 8px 0; }
+.library-search { display: flex; align-items: center; gap: 14px; padding-bottom: 14px; }
+.library-search label, .library-search span { font-size: .65rem; color: var(--ink-light); }
+.library-search input { font-family: var(--app-font-mono); font-size: .75rem; border: 1px solid var(--grid-color-dark); background: rgba(255,255,255,.65); padding: 10px 12px; width: min(100%, 470px); min-width: 0; border-radius: 0; }
+.search-results { overflow-y: auto; min-height: 0; border: 1px solid var(--grid-color-dark); background: rgba(255,255,255,.35); padding: 16px; }
+.empty-search { font-size: 1.25rem; line-height: 1.4; padding: 10px; }
+.principle-share { display: flex; align-items: center; gap: 16px; margin: 12px 0 18px; font-size: .7rem; }
+.principle-share a { text-decoration: underline; text-underline-offset: 4px; }
+.reference-status { font-size: 1.05rem; line-height: 1.4; color: var(--ink-light); border-left: 2px solid var(--grid-color-dark); padding-left: 12px; margin-top: 22px; }
+.source-dialog { color: var(--ink-color); background: var(--bg-color); border: 1px solid var(--ink-light); padding: 0; width: min(700px, calc(100vw - 32px)); max-height: calc(100dvh - 40px); margin: auto; box-shadow: 8px 8px 0 rgba(31,45,58,.12); }
+.source-dialog::backdrop { background: rgba(17,30,42,.45); }
+.source-dialog .serif { font-family: var(--app-font-serif); }
+.source-dialog .mono { font-family: var(--app-font-mono); }
+.source-dialog .connect-body { overflow: visible; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 4px; }
+@media (max-width: 899px) {
+  .launch-intro { align-items: flex-start; flex-direction: column; gap: 8px; }
+  .library-search { flex-wrap: wrap; gap: 8px; }
+  .library-search label { width: 100%; }
+  .library-search input { flex: 1; }
+  .search-results { overflow: visible; }
+}
+
 .blueprint-heading {
   min-width: 0;
 }
@@ -530,6 +562,13 @@
   left: 0;
   right: 0;
   bottom: 0;
+  top: auto;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  color: var(--ink-color);
   z-index: 50;
   background-color: var(--bg-color);
   border-top: 2px solid var(--ink-color);
@@ -540,6 +579,10 @@
   transform: translateY(105%);
   transition: transform 0.25s ease;
   visibility: hidden;
+}
+
+.dossier-sheet::backdrop {
+  background: rgba(44, 62, 80, 0.35);
 }
 
 .dossier-sheet.open {

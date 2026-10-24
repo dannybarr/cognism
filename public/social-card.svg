@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#f8f5ed"/>
+  <g stroke="#d8d2c3" stroke-width="1"><path d="M60 60H1140V570H60Z" fill="none"/><path d="M60 150H1140M60 510H1140M960 60V570"/></g>
+  <text x="96" y="116" fill="#363b2e" font-family="Georgia,serif" font-size="44">Cognism</text>
+  <text x="1100" y="110" text-anchor="end" fill="#5c6650" font-family="Consolas,monospace" font-size="15">FIELD GUIDE / MCP</text>
+  <text x="96" y="262" fill="#2b3227" font-family="Georgia,serif" font-size="67">Better judgment</text>
+  <text x="96" y="342" fill="#2b3227" font-family="Georgia,serif" font-size="67">when it matters.</text>
+  <text x="98" y="408" fill="#616857" font-family="Georgia,serif" font-size="27">Principles for difficult conversations,</text>
+  <text x="98" y="447" fill="#616857" font-family="Georgia,serif" font-size="27">business decisions and professional life.</text>
+  <text x="98" y="548" fill="#46523a" font-family="Consolas,monospace" font-size="17" letter-spacing="2">A POCKET GUIDE FOR YOU. A SHARED LIBRARY FOR YOUR AI.</text>
+  <g stroke="#6e7d5f" fill="none" transform="translate(1050 327)"><circle r="54"/><circle r="31"/><path d="M-74 0H74M0-74V74M-38-38L38 38M-38 38L38-38"/></g>
+</svg>
