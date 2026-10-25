@@ -152,6 +152,57 @@ const EVIDENCE_LABEL: Record<string, string> = {
   classical: "Classical",
 };
 
+// Evidence strength as filled ticks out of five, strongest first.
+const EVIDENCE_STRENGTH: Record<string, number> = {
+  "meta-analysis": 5,
+  experimental: 4,
+  observational: 3,
+  practitioner: 2,
+  classical: 1,
+};
+
+function EvidenceMark({ level }: { level?: string | undefined }) {
+  const filled = level ? (EVIDENCE_STRENGTH[level] ?? 0) : 0;
+  return (
+    <span
+      className="ref-ev"
+      role="img"
+      aria-label={level ? `Evidence: ${EVIDENCE_LABEL[level]}` : "Evidence not graded"}
+    >
+      {[1, 2, 3, 4, 5].map((i) => (
+        <i key={i} className={i <= filled ? "f" : ""} />
+      ))}
+    </span>
+  );
+}
+
+function ReferenceRow({
+  principle,
+  active,
+  onSelect,
+}: {
+  principle: Principle;
+  active: boolean;
+  onSelect: (p: Principle) => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      data-principle={principle.id}
+      className={`ref-row ${active ? "active" : ""}`}
+      onClick={() => onSelect(principle)}
+    >
+      <span className="ref-row-code">{principle.code}</span>
+      <span className="ref-row-name serif">{principle.name}</span>
+      <EvidenceMark level={evidenceFor(principle.id)?.level} />
+      <span className="ref-row-tag" title={principle.tagline}>
+        {principle.tagline}
+      </span>
+    </button>
+  );
+}
+
 function DossierContent({ selected }: { selected: Principle }) {
   const evidence = evidenceFor(selected.id);
   const refs = referencesFor(selected.id);
@@ -627,6 +678,53 @@ function Schematic() {
     if (!window.matchMedia("(max-width: 899px)").matches) setSheetOpen(false);
   }, [isSmall]);
 
+  // Wide screens: one index scroll, with the contents rail tracking the section in view
+  const indexRef = useRef<HTMLDivElement>(null);
+  const [activePhase, setActivePhase] = useState(0);
+
+  useEffect(() => {
+    if (indexRef.current) indexRef.current.scrollTop = 0;
+    setActivePhase(0);
+  }, [deckIndex, query]);
+
+  // The current section is the last one whose top has reached the upper third of the index
+  const trackPhase = (root: HTMLElement) => {
+    const sections = Array.from(root.querySelectorAll<HTMLElement>("[data-phase-index]"));
+    if (!sections.length) return;
+    const line = root.scrollTop + root.clientHeight / 3;
+    let current = 0;
+    sections.forEach((s, i) => {
+      if (s.offsetTop <= line) current = i;
+    });
+    if (root.scrollTop + root.clientHeight >= root.scrollHeight - 2) current = sections.length - 1;
+    setActivePhase(current);
+  };
+
+  useEffect(() => {
+    const row = indexRef.current?.querySelector(`[data-principle="${selected.id}"]`);
+    row?.scrollIntoView({ block: "nearest" });
+  }, [selected, deckIndex]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      if (e.key !== "/" || target.closest("input, textarea, [contenteditable]")) return;
+      const input = document.getElementById("reference-search");
+      if (input && input.offsetParent) {
+        e.preventDefault();
+        input.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const jumpToPhase = (i: number) => {
+    const root = indexRef.current;
+    const section = root?.querySelector<HTMLElement>(`[data-phase-index="${i}"]`);
+    if (root && section) root.scrollTo({ top: section.offsetTop, behavior: "smooth" });
+  };
+
   const phases = deck.phases;
   const search = query.trim().toLowerCase();
   const results = search
@@ -647,114 +745,277 @@ function Schematic() {
           <img key={item.className} src={item.src} alt="" className={`bd ${item.className}`} />
         ))}
       </div>
-      <header className="blueprint-header">
-        <div className="blueprint-heading">
-          <h1 className="blueprint-title serif">Cognism</h1>
-          <div className="blueprint-subtitle mono">
-            FIG {deckIndex + 1}. COMMUNICATION TERMINAL / {deck.name.toUpperCase()} —{" "}
-            {totalPrinciples} PRINCIPLES ON FILE
+      {/* Wide screens: reference layout. Top bar, contents rail, one index, dossier */}
+      <div className="reference-layout">
+        <header className="ref-top">
+          <div className="ref-mark serif">
+            Cognism
+            <small className="mono">{totalPrinciples} principles on file</small>
           </div>
-        </div>
-        <nav className="deck-switcher mono" aria-label="Sheet selection">
-          {decks.map((d, i) => (
-            <button
-              key={d.id}
-              type="button"
-              className={`deck-tab ${i === deckIndex ? "active" : ""}`}
-              aria-pressed={i === deckIndex}
-              onClick={() => switchDeck(i)}
-            >
-              <span className="deck-tab-code">{d.code}</span>
-              <span>{d.name}</span>
-            </button>
-          ))}
-        </nav>
-        <button
-          type="button"
-          className="connect-trigger mono"
-          onClick={() => setConnectOpen(true)}
-          aria-haspopup="dialog"
-        >
-          <span className="connect-trigger-code">MCP</span>
-          <span>Connect your AI</span>
-        </button>
-        <div className="blueprint-meta mono">
-          <div>REV: 3.0.0</div>
-          <div>SCALE: 1:1</div>
-          <div>DATE: {today}</div>
-        </div>
-      </header>
-      <section className="launch-intro" aria-label="About Cognism">
-        <div>
-          <h2 className="serif">Better judgment when it matters.</h2>
-          <p className="serif">
-            A pocket guide to difficult conversations, business decisions and professional life. Use
-            the principles yourself, or connect your AI to the same library.
-          </p>
-          <div className="launch-actions mono">
-            <button
-              type="button"
-              onClick={() => document.getElementById("principle-search")?.focus()}
-            >
-              Explore principles
-            </button>
-            <button type="button" onClick={() => setConnectOpen(true)} aria-haspopup="dialog">
-              Connect your AI
-            </button>
-          </div>
-        </div>
-        <button type="button" className="source-trigger mono" onClick={() => setSourceOpen(true)}>
-          Our source standard
-        </button>
-      </section>
-      <div className="library-search">
-        <label className="mono" htmlFor="principle-search">
-          FIND A PRINCIPLE
-        </label>
-        <input
-          id="principle-search"
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Try negotiation, feedback or a principle code"
-        />
-        {search && (
-          <span className="mono" role="status">
-            {results.length} results
-          </span>
-        )}
-      </div>
-      <div className="blueprint-grid">
-        {/* Left: all principles as an evenly-balanced matrix of phase cells */}
-        <div className={search ? "search-results" : `principles-field phases-${phases.length}`}>
-          {search ? (
-            results.length ? (
-              <PrincipleList principles={results} activeId={selected.id} onSelect={handleSelect} />
-            ) : (
-              <p className="serif empty-search">
-                No principles found. Try a broader term, such as conflict, leadership or decisions.
-              </p>
-            )
-          ) : (
-            phases.map((phase) => (
-              <PhaseGroup
-                key={phase.code}
-                phase={phase}
-                activeId={selected.id}
-                onSelect={handleSelect}
-              />
-            ))
-          )}
-        </div>
+          <nav className="ref-sheets mono" aria-label="Sheet selection">
+            {decks.map((d, i) => (
+              <button
+                key={d.id}
+                type="button"
+                className={i === deckIndex ? "active" : ""}
+                aria-pressed={i === deckIndex}
+                onClick={() => switchDeck(i)}
+              >
+                {d.name}
+              </button>
+            ))}
+          </nav>
+          <label className="ref-search">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <circle cx="7" cy="7" r="5" />
+              <path d="M11 11l4 4" />
+            </svg>
+            <span className="sr-only">Find a principle</span>
+            <input
+              id="reference-search"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Try negotiation, feedback or a principle code"
+            />
+            <kbd className="mono">/</kbd>
+          </label>
+          <button
+            type="button"
+            className="ref-connect mono"
+            onClick={() => setConnectOpen(true)}
+            aria-haspopup="dialog"
+          >
+            <span className="ref-connect-code">MCP</span>
+            <span className="ref-connect-label">Connect your AI</span>
+          </button>
+        </header>
 
-        {/* Right: Dossier (side panel on wide screens) */}
-        {!isSmall && (
-          <aside className="dossier-aside">
-            <div className="dossier-panel" aria-live="polite">
-              <DossierContent selected={selected} />
+        <main className="ref-body">
+          <aside className="ref-rail" aria-label="Contents">
+            <div className="ref-label mono">
+              {deck.code} · {deck.name}
+            </div>
+            <nav className="ref-toc">
+              {phases.map((phase, i) => (
+                <button
+                  key={phase.code}
+                  type="button"
+                  className={!search && i === activePhase ? "active" : ""}
+                  onClick={() => {
+                    setQuery("");
+                    // Wait a frame so the sections are back if search was showing results
+                    requestAnimationFrame(() => jumpToPhase(i));
+                  }}
+                >
+                  <span className="ref-toc-n mono">{phase.code}</span>
+                  <span className="ref-toc-t serif">{phase.name}</span>
+                  <span className="ref-toc-c mono">{phase.principles.length}</span>
+                </button>
+              ))}
+            </nav>
+            <div className="ref-label mono ref-label-gap">Other sheets</div>
+            <nav className="ref-toc ref-toc-others">
+              {decks.map((d, i) =>
+                i === deckIndex ? null : (
+                  <button key={d.id} type="button" onClick={() => switchDeck(i)}>
+                    <span className="ref-toc-n mono">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="ref-toc-t serif">{d.name}</span>
+                    <span className="ref-toc-c mono" />
+                  </button>
+                ),
+              )}
+            </nav>
+            <div className="ref-key">
+              <div className="ref-label mono">Evidence key</div>
+              {Object.keys(EVIDENCE_STRENGTH).map((level) => (
+                <div
+                  key={level}
+                  className="ref-key-row serif"
+                  title={evidenceLevels[level as keyof typeof evidenceLevels]}
+                >
+                  <EvidenceMark level={level} />
+                  {EVIDENCE_LABEL[level]}
+                </div>
+              ))}
+              <button type="button" className="ref-source mono" onClick={() => setSourceOpen(true)}>
+                Our source standard
+              </button>
             </div>
           </aside>
-        )}
+
+          <section
+            className="ref-index"
+            ref={indexRef}
+            aria-label="Principles"
+            onScroll={(e) => trackPhase(e.currentTarget)}
+          >
+            {search ? (
+              <div className="ref-section">
+                <div className="ref-section-head">
+                  <span className="ref-label mono" role="status">
+                    {results.length} {results.length === 1 ? "result" : "results"}
+                  </span>
+                  <h2 className="serif">“{query.trim()}”</h2>
+                </div>
+                {results.length ? (
+                  results.map((p) => (
+                    <ReferenceRow
+                      key={p.id}
+                      principle={p}
+                      active={p.id === selected.id}
+                      onSelect={handleSelect}
+                    />
+                  ))
+                ) : (
+                  <p className="ref-empty serif">
+                    No principles found. Try a broader term, such as conflict, leadership or
+                    decisions.
+                  </p>
+                )}
+              </div>
+            ) : (
+              phases.map((phase, i) => (
+                <div key={phase.code} className="ref-section" data-phase-index={i}>
+                  <div className="ref-section-head">
+                    <span className="ref-label mono">
+                      Section {phase.code} · {phase.principles.length} entries
+                    </span>
+                    <h2 className="serif">{phase.name}</h2>
+                    <p>{phase.brief}</p>
+                  </div>
+                  {phase.principles.map((p) => (
+                    <ReferenceRow
+                      key={p.id}
+                      principle={p}
+                      active={p.id === selected.id}
+                      onSelect={handleSelect}
+                    />
+                  ))}
+                </div>
+              ))
+            )}
+          </section>
+
+          <div className="ref-dossier">
+            {!isSmall && (
+              <aside className="dossier-aside">
+                <div className="dossier-panel" aria-live="polite">
+                  <DossierContent selected={selected} />
+                </div>
+              </aside>
+            )}
+          </div>
+        </main>
+      </div>
+
+      {/* Small screens: the original stacked layout */}
+      <div className="legacy-layout">
+        <header className="blueprint-header">
+          <div className="blueprint-heading">
+            <h1 className="blueprint-title serif">Cognism</h1>
+            <div className="blueprint-subtitle mono">
+              FIG {deckIndex + 1}. COMMUNICATION TERMINAL / {deck.name.toUpperCase()} —{" "}
+              {totalPrinciples} PRINCIPLES ON FILE
+            </div>
+          </div>
+          <nav className="deck-switcher mono" aria-label="Sheet selection">
+            {decks.map((d, i) => (
+              <button
+                key={d.id}
+                type="button"
+                className={`deck-tab ${i === deckIndex ? "active" : ""}`}
+                aria-pressed={i === deckIndex}
+                onClick={() => switchDeck(i)}
+              >
+                <span className="deck-tab-code">{d.code}</span>
+                <span>{d.name}</span>
+              </button>
+            ))}
+          </nav>
+          <button
+            type="button"
+            className="connect-trigger mono"
+            onClick={() => setConnectOpen(true)}
+            aria-haspopup="dialog"
+          >
+            <span className="connect-trigger-code">MCP</span>
+            <span>Connect your AI</span>
+          </button>
+          <div className="blueprint-meta mono">
+            <div>REV: 3.0.0</div>
+            <div>SCALE: 1:1</div>
+            <div>DATE: {today}</div>
+          </div>
+        </header>
+        <section className="launch-intro" aria-label="About Cognism">
+          <div>
+            <h2 className="serif">Better judgment when it matters.</h2>
+            <p className="serif">
+              A pocket guide to difficult conversations, business decisions and professional life.
+              Use the principles yourself, or connect your AI to the same library.
+            </p>
+            <div className="launch-actions mono">
+              <button
+                type="button"
+                onClick={() => document.getElementById("principle-search")?.focus()}
+              >
+                Explore principles
+              </button>
+              <button type="button" onClick={() => setConnectOpen(true)} aria-haspopup="dialog">
+                Connect your AI
+              </button>
+            </div>
+          </div>
+          <button type="button" className="source-trigger mono" onClick={() => setSourceOpen(true)}>
+            Our source standard
+          </button>
+        </section>
+        <div className="library-search">
+          <label className="mono" htmlFor="principle-search">
+            FIND A PRINCIPLE
+          </label>
+          <input
+            id="principle-search"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Try negotiation, feedback or a principle code"
+          />
+          {search && (
+            <span className="mono" role="status">
+              {results.length} results
+            </span>
+          )}
+        </div>
+        <div className="blueprint-grid">
+          {/* Left: all principles as an evenly-balanced matrix of phase cells */}
+          <div className={search ? "search-results" : `principles-field phases-${phases.length}`}>
+            {search ? (
+              results.length ? (
+                <PrincipleList
+                  principles={results}
+                  activeId={selected.id}
+                  onSelect={handleSelect}
+                />
+              ) : (
+                <p className="serif empty-search">
+                  No principles found. Try a broader term, such as conflict, leadership or
+                  decisions.
+                </p>
+              )
+            ) : (
+              phases.map((phase) => (
+                <PhaseGroup
+                  key={phase.code}
+                  phase={phase}
+                  activeId={selected.id}
+                  onSelect={handleSelect}
+                />
+              ))
+            )}
+          </div>
+        </div>
       </div>
       {/* Small screens: dossier as bottom sheet */}
       {isSmall && (

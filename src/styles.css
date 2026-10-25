@@ -1354,3 +1354,457 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--ink-light);
 }
+
+/* ---- Reference layout (900px and wider) ----
+   Top bar, contents rail, one index scroll and the dossier, on the blueprint background.
+   Small screens keep the original stacked layout. */
+
+.reference-layout {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .blueprint-light {
+    padding: 0;
+  }
+
+  .legacy-layout {
+    display: none;
+  }
+
+  .reference-layout {
+    --ref-ink-2: rgba(31, 45, 58, 0.72);
+    --ref-ink-3: rgba(31, 45, 58, 0.5);
+    --ref-rule: rgba(31, 45, 58, 0.13);
+    --ref-rule-2: rgba(31, 45, 58, 0.26);
+    --ref-text: "Newsreader", Georgia, serif;
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Top bar */
+  .ref-top {
+    flex: none;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    gap: clamp(18px, 2.4vw, 36px);
+    padding: 0 clamp(20px, 2.2vw, 32px);
+    border-bottom: 1px solid var(--ref-rule-2);
+    background: rgba(248, 246, 240, 0.82);
+  }
+
+  .ref-mark {
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  .ref-mark small {
+    display: block;
+    font-size: 9.5px;
+    font-weight: 400;
+    letter-spacing: 0.14em;
+    text-transform: none;
+    color: var(--ref-ink-3);
+  }
+
+  .ref-sheets {
+    display: flex;
+    align-self: stretch;
+    gap: clamp(14px, 1.8vw, 26px);
+  }
+
+  .ref-sheets button {
+    font-size: 11.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ref-ink-2);
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 2px 0 0;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+  }
+
+  .ref-sheets button:hover {
+    color: var(--ink-color);
+  }
+
+  .ref-sheets button.active {
+    color: var(--ink-color);
+    border-bottom-color: var(--ink-color);
+  }
+
+  .ref-search {
+    flex: 1;
+    min-width: 140px;
+    max-width: 400px;
+    margin-left: auto;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px;
+    border: 1px solid var(--ref-rule-2);
+    background: #fbfaf6;
+    cursor: text;
+  }
+
+  .ref-search:focus-within {
+    border-color: var(--ink-color);
+  }
+
+  .ref-search svg {
+    flex: none;
+    stroke: var(--ink-color);
+    stroke-opacity: 0.5;
+    stroke-width: 1.4;
+  }
+
+  .ref-search input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: none;
+    font: italic 15px var(--ref-text);
+    color: var(--ink-color);
+  }
+
+  .ref-search input::placeholder {
+    color: var(--ref-ink-3);
+  }
+
+  .ref-search kbd {
+    font-size: 10.5px;
+    border: 1px solid var(--ref-rule-2);
+    padding: 1px 6px;
+    color: var(--ref-ink-2);
+  }
+
+  .ref-connect {
+    flex: none;
+    display: flex;
+    gap: 8px;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border: 1px solid var(--ink-color);
+    padding: 11px 14px;
+    color: var(--ink-color);
+    background: var(--bg-color);
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  .ref-connect:hover {
+    background: var(--ink-color);
+    color: var(--bg-color);
+  }
+
+  .ref-connect-code {
+    display: none;
+  }
+
+  /* Three columns separated by full-height rules */
+  .ref-body {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: clamp(200px, 17vw, 248px) minmax(340px, 1fr) minmax(0, 1.25fr);
+  }
+
+  .ref-label {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ref-ink-3);
+  }
+
+  .ref-label-gap {
+    margin-top: 30px;
+  }
+
+  /* Contents rail */
+  .ref-rail {
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    padding: 28px clamp(16px, 1.7vw, 24px);
+    border-right: 1px solid var(--ref-rule-2);
+    background: rgba(248, 246, 240, 0.55);
+  }
+
+  .ref-toc {
+    margin-top: 14px;
+  }
+
+  .ref-toc button {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 28px 1fr auto;
+    align-items: baseline;
+    padding: 9px 0;
+    text-align: left;
+    background: none;
+    border: none;
+    border-bottom: 1px solid var(--ref-rule);
+    color: var(--ink-color);
+    cursor: pointer;
+  }
+
+  .ref-toc-n,
+  .ref-toc-c {
+    font-size: 10.5px;
+    color: var(--ref-ink-3);
+  }
+
+  .ref-toc-t {
+    font-size: 20px;
+    font-weight: 500;
+    line-height: 1.2;
+    transition: color 0.15s;
+  }
+
+  .ref-toc button:hover .ref-toc-t,
+  .ref-toc button.active .ref-toc-t,
+  .ref-toc button.active .ref-toc-n {
+    color: var(--accent-color);
+  }
+
+  .ref-toc-others .ref-toc-t {
+    font-size: 17px;
+    color: var(--ref-ink-2);
+  }
+
+  .ref-key {
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid var(--ref-rule-2);
+  }
+
+  .ref-key .ref-label {
+    margin-bottom: 10px;
+  }
+
+  .ref-key-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 3px 0;
+    font: 13px var(--ref-text);
+    color: var(--ref-ink-2);
+  }
+
+  .ref-source {
+    margin-top: 14px;
+    padding: 0 0 2px;
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-light);
+    background: none;
+    border: none;
+    border-bottom: 1px solid currentColor;
+    cursor: pointer;
+  }
+
+  /* Evidence mark: five ticks, strongest fills all five */
+  .ref-ev {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    flex: none;
+  }
+
+  .ref-ev i {
+    width: 3px;
+    height: 11px;
+    background: var(--ref-rule-2);
+  }
+
+  .ref-ev i.f {
+    background: var(--ink-color);
+  }
+
+  /* The index: one scroll for the whole sheet */
+  .ref-index {
+    position: relative;
+    min-height: 0;
+    overflow-y: auto;
+    border-right: 1px solid var(--ref-rule-2);
+    background: rgba(248, 246, 240, 0.72);
+    scrollbar-width: thin;
+  }
+
+  .ref-section-head {
+    padding: 30px clamp(20px, 2.5vw, 36px) 22px;
+    border-bottom: 1px solid var(--ref-rule-2);
+  }
+
+  .ref-section + .ref-section .ref-section-head {
+    border-top: 1px solid var(--ref-rule-2);
+  }
+
+  .ref-section-head h2 {
+    margin: 8px 0 10px;
+    font-size: clamp(36px, 3.2vw, 46px);
+    font-weight: 500;
+    line-height: 1;
+  }
+
+  .ref-section-head p {
+    font: italic 15px/1.5 var(--ref-text);
+    color: var(--ref-ink-2);
+  }
+
+  .ref-row {
+    position: relative;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr) 30px;
+    gap: 0 8px;
+    padding: 13px clamp(20px, 2.5vw, 36px);
+    text-align: left;
+    color: var(--ink-color);
+    background: none;
+    border: none;
+    border-bottom: 1px solid var(--ref-rule);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .ref-row:hover {
+    background: rgba(242, 239, 230, 0.7);
+  }
+
+  .ref-row.active {
+    background: #f2efe6;
+  }
+
+  .ref-row.active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--accent-color);
+  }
+
+  .ref-row-code {
+    padding-top: 5px;
+    font-family: var(--app-font-mono);
+    font-size: 11px;
+    color: var(--ref-ink-3);
+  }
+
+  .ref-row.active .ref-row-code {
+    color: var(--accent-color);
+  }
+
+  .ref-row-name {
+    font-size: 21px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .ref-row .ref-ev {
+    grid-row: 1;
+    grid-column: 3;
+    justify-self: end;
+    padding-top: 7px;
+  }
+
+  .ref-row-tag {
+    grid-column: 2;
+    margin-top: 2px;
+    font: 14px/1.45 var(--ref-text);
+    color: var(--ref-ink-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ref-empty {
+    padding: 24px clamp(20px, 2.5vw, 36px);
+    font-size: 1.05rem;
+  }
+
+  /* Dossier column: the existing panel, given the full height */
+  .ref-dossier {
+    min-height: 0;
+    display: flex;
+    padding: 24px clamp(20px, 2.2vw, 32px) 24px clamp(18px, 2vw, 28px);
+  }
+
+  .ref-dossier .dossier-aside {
+    flex: 1;
+    min-height: 0;
+  }
+}
+
+/* Short laptop screens: tighten the rail so the evidence key stays in view */
+@media (min-width: 900px) and (max-height: 800px) {
+  .ref-rail {
+    padding-top: 20px;
+    padding-bottom: 18px;
+  }
+
+  .ref-toc {
+    margin-top: 8px;
+  }
+
+  .ref-toc button {
+    padding: 5px 0;
+  }
+
+  .ref-toc-t {
+    font-size: 18px;
+  }
+
+  .ref-toc-others .ref-toc-t {
+    font-size: 15px;
+  }
+
+  .ref-label-gap {
+    margin-top: 18px;
+  }
+
+  .ref-key-row {
+    padding: 1px 0;
+  }
+
+  .ref-section-head {
+    padding-top: 22px;
+    padding-bottom: 16px;
+  }
+}
+
+/* Narrow laptops: shorten the top bar */
+@media (min-width: 900px) and (max-width: 1179px) {
+  .ref-mark small,
+  .ref-search kbd,
+  .ref-connect-label {
+    display: none;
+  }
+
+  .ref-connect-code {
+    display: inline;
+  }
+
+  .ref-mark {
+    font-size: 20px;
+    letter-spacing: 0.16em;
+  }
+}
